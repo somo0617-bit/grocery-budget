@@ -741,7 +741,7 @@
           <span class="staple-pr">${fmt(s.price)}</span>
         </span>
         <span class="staple-em">${s.em || "🛒"}</span>
-        <span class="staple-del" data-del="${i}" role="button" aria-label="단골에서 빼기">✕</span>
+        <span class="staple-del" data-del="${i}" aria-hidden="true">✕</span>
       </button>
     `).join("");
 
@@ -787,6 +787,7 @@
     if (cab) cab.textContent = "목록 전체 비우기";
     if (!o.noRecent) pushRecent(clean, num);
     render();
+    renderStaples();
     return true;
   }
 
@@ -947,7 +948,8 @@
     items.forEach(it => {
       const nm = String(it.name).trim();
       if (!list.some(s => s.name.trim() === nm)) {
-        list.push({ name: nm, price: Math.round(Number(it.price) || 0), em: "🛒" });
+        const preset = DEFAULT_STAPLES.find(d => d.name.trim() === nm);
+        list.push({ name: nm, price: Math.round(Number(it.price) || 0), em: preset ? preset.em : "🛒" });
         added++;
       }
     });

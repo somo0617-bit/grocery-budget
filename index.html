@@ -532,6 +532,23 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
+<!-- Google Analytics 4 (GA4) — 익명 사용 통계 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-275HFJ6Q5D"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  window.APP_KEY = 'grocery-budget';
+  gtag('js', new Date());
+  gtag('config', 'G-275HFJ6Q5D', { send_page_view: false });
+  gtag('event', 'page_view', { app_name: window.APP_KEY, page_title: document.title, page_location: location.href });
+  window.gaEvent = function (name, params) {
+    try {
+      var p = { app_name: window.APP_KEY };
+      if (params) { for (var k in params) { if (Object.prototype.hasOwnProperty.call(params, k)) p[k] = params[k]; } }
+      gtag('event', name, p);
+    } catch (e) {}
+  };
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -788,6 +805,7 @@
     if (!o.noRecent) pushRecent(clean, num);
     render();
     renderStaples();
+    if (window.gaEvent && o.track) window.gaEvent('app_action', { action: o.track });
     return true;
   }
 
@@ -892,7 +910,7 @@
     e.preventDefault();
     const n = $("nameInput");
     const p = $("priceInput");
-    if (addItem(n.value, p.value)) {
+    if (addItem(n.value, p.value, { track: 'item_add' })) {
       n.value = "";
       p.value = "";
       n.focus();
@@ -918,7 +936,7 @@
     const list = loadStaples();
     const s = list[Number(btn.dataset.i)];
     if (!s) return;
-    if (addItem(s.name, s.price)) toast(`✓ 담았어요 · ${s.name}`);
+    if (addItem(s.name, s.price, { track: 'staple_add' })) toast(`✓ 담았어요 · ${s.name}`);
   });
 
   $("editStaplesBtn").addEventListener("click", () => {
@@ -937,6 +955,7 @@
     let added = 0;
     list.forEach(s => { if (addItem(s.name, s.price, { silent: true })) added++; });
     render();
+    if (added && window.gaEvent) window.gaEvent('app_action', { action: 'staple_all_add' });
     toast(added ? `⭐ 단골 ${added}개를 담았어요` : "단골이 모두 이미 담겨 있어요");
   });
 
@@ -955,6 +974,7 @@
     });
     saveStaples(list);
     renderStaples();
+    if (added && window.gaEvent) window.gaEvent('app_action', { action: 'staple_save' });
     toast(added ? `단골에 ${added}개 저장했어요` : "이미 모두 단골에 있어요");
   });
 
@@ -967,7 +987,7 @@
   $("recentChips").addEventListener("click", e => {
     const chip = e.target.closest("[data-recent]");
     if (!chip) return;
-    if (addItem(chip.dataset.recent, chip.dataset.price)) toast(`✓ 담았어요 · ${chip.dataset.recent}`);
+    if (addItem(chip.dataset.recent, chip.dataset.price, { track: 'item_add' })) toast(`✓ 담았어요 · ${chip.dataset.recent}`);
   });
 
   $("itemList").addEventListener("click", e => {
@@ -986,6 +1006,7 @@
           obj.checked = !obj.checked;
           localStorage.setItem(k, JSON.stringify(obj));
           render();
+          if (obj.checked && window.gaEvent) window.gaEvent('app_action', { action: 'item_check' });
         }
       } catch (err) {}
     }
@@ -1177,6 +1198,12 @@
   var deferred = null;
   var shown = false;
   var done = false;
+  var installAcceptedSent = false;
+  function reportInstallAccepted(src) {
+    if (installAcceptedSent) return;
+    installAcceptedSent = true;
+    if (window.gaEvent) window.gaEvent('pwa_install_accepted', { placement: src });
+  }
 
   function isStandalone() {
     try {
@@ -1227,6 +1254,7 @@
     done = true;
     hideBar();
     remember();
+    reportInstallAccepted('appinstalled');
   });
   setTimeout(showBar, 1200);
 
@@ -1278,13 +1306,14 @@
   function closeSheet() { sheet.classList.remove('is-open'); }
 
   goBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'bar' });
     if (deferred && typeof deferred.prompt === 'function') {
       var p = deferred;
       deferred = null;
       p.prompt();
       if (p.userChoice && p.userChoice.then) {
         p.userChoice.then(function (r) {
-          if (r && r.outcome === 'accepted') { done = true; remember(); }
+          if (r && r.outcome === 'accepted') { done = true; remember(); reportInstallAccepted('bar'); }
           hideBar();
         })['catch'](function () { hideBar(); });
       } else { hideBar(); }
@@ -1300,6 +1329,7 @@
 
   function note(msg) { sheetNote.textContent = msg; }
   copyBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'sheet_copy' });
     var url = location.href.split('#')[0];
     function fallback() {
       var ta = document.createElement('textarea');
@@ -1324,6 +1354,7 @@
   });
 
   chromeBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'sheet_chrome' });
     var url = location.href.split('#')[0];
     var bare = url.replace(/^https?:\/\//, '');
     location.href = 'intent://' + bare + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
